@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { InvalidSpeciesLocationUpdateError } from "./errors/invalid-species-location-update-error.js";
 import { CommonName } from "./value-objects/common-name.js";
 import { GeoLocation, type GeoLocationInput } from "./value-objects/geo-location.js";
 import { ScientificName } from "./value-objects/scientific-name.js";
@@ -14,6 +15,14 @@ export interface CreateSpeciesInput extends GeoLocationInput {
 export interface RestoreSpeciesInput extends CreateSpeciesInput {
   id: string;
   registeredAt: Date;
+}
+
+export interface UpdateSpeciesInput {
+  commonName?: string;
+  scientificName?: string;
+  category?: string;
+  latitude?: number;
+  longitude?: number;
 }
 
 interface SpeciesState {
@@ -106,5 +115,36 @@ export class Species {
 
   matchesSearchTerm(term: string) {
     return this.state.commonName.matches(term) || this.state.scientificName.matches(term);
+  }
+
+  updateDetails(input: UpdateSpeciesInput) {
+    if (input.commonName !== undefined) {
+      this.renameCommonName(input.commonName);
+    }
+
+    if (input.scientificName !== undefined) {
+      this.renameScientificName(input.scientificName);
+    }
+
+    if (input.category !== undefined) {
+      this.recategorize(input.category);
+    }
+
+    const shouldUpdateLatitude = input.latitude !== undefined;
+    const shouldUpdateLongitude = input.longitude !== undefined;
+
+    if (shouldUpdateLatitude !== shouldUpdateLongitude) {
+      throw new InvalidSpeciesLocationUpdateError();
+    }
+
+    if (shouldUpdateLatitude && shouldUpdateLongitude) {
+      const latitude = input.latitude;
+      const longitude = input.longitude;
+
+      this.relocate({
+        latitude: latitude as number,
+        longitude: longitude as number,
+      });
+    }
   }
 }

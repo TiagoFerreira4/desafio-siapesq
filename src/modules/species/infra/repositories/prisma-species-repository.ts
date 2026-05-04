@@ -22,6 +22,16 @@ export class PrismaSpeciesRepository implements SpeciesRepository {
     return PrismaSpeciesMapper.toDomain(createdSpecies);
   }
 
+  async findById(id: string) {
+    const species = await prisma.species.findUnique({
+      where: {
+        id,
+      },
+    });
+
+    return species ? PrismaSpeciesMapper.toDomain(species) : null;
+  }
+
   async findAll() {
     const species = await prisma.species.findMany({
       orderBy: orderByRegisteredAtDesc(),
@@ -83,5 +93,22 @@ export class PrismaSpeciesRepository implements SpeciesRepository {
       category: SpeciesCategory.create(item.category),
       count: item._count._all,
     }));
+  }
+
+  async save(species: Species) {
+    const updatedSpecies = await prisma.species.update({
+      where: {
+        id: species.getId(),
+      },
+      data: {
+        commonName: species.getCommonName(),
+        scientificName: species.getScientificName(),
+        category: species.getCategory(),
+        latitude: species.getLatitude(),
+        longitude: species.getLongitude(),
+      },
+    });
+
+    return PrismaSpeciesMapper.toDomain(updatedSpecies);
   }
 }

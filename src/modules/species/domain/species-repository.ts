@@ -8,8 +8,10 @@ export interface SpeciesCategoryCount {
 
 export interface SpeciesRepository {
   create(species: Species): Promise<Species>;
+  findById(id: string): Promise<Species | null>;
   findAll(): Promise<Species[]>;
   findByCategory(category: SpeciesCategory | string): Promise<Species[]>;
   searchByName(searchTerm: string): Promise<Species[]>;
   countByCategory(): Promise<SpeciesCategoryCount[]>;
+  save(species: Species): Promise<Species>;
 }

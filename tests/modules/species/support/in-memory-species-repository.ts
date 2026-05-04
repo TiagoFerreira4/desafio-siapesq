@@ -19,6 +19,10 @@ export class InMemorySpeciesRepository implements SpeciesRepository {
     return species;
   }
 
+  async findById(id: string): Promise<Species | null> {
+    return this.items.find((species) => species.getId() === id) ?? null;
+  }
+
   async findAll(): Promise<Species[]> {
     return this.sortByRegisteredAtDesc(this.items);
   }
@@ -49,5 +53,17 @@ export class InMemorySpeciesRepository implements SpeciesRepository {
       category: SpeciesCategory.create(category),
       count,
     })).sort((left, right) => left.category.getValue().localeCompare(right.category.getValue()));
+  }
+
+  async save(species: Species): Promise<Species> {
+    const speciesIndex = this.items.findIndex((item) => item.getId() === species.getId());
+
+    if (speciesIndex >= 0) {
+      this.items[speciesIndex] = species;
+    } else {
+      this.items.push(species);
+    }
+
+    return species;
   }
 }
