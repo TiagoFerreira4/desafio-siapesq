@@ -1,0 +1,18 @@
+import { config } from "dotenv";
+import { z } from "zod";
+
+config();
+
+const envSchema = z.object({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  PORT: z.coerce.number().int().positive().default(3333),
+  DATABASE_URL: z
+    .string()
+    .min(1)
+    .default("postgresql://postgres:postgres@localhost:5432/desafio_siapesq?schema=public"),
+  JWT_SECRET: z.string().min(8).default("super-secret-jwt-key"),
+  SALT_ROUNDS: z.coerce.number().int().min(4).max(15).default(10),
+});
+
+export const env = envSchema.parse(process.env);
+
