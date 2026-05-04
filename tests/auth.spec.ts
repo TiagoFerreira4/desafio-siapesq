@@ -1,30 +1,7 @@
-import { randomUUID } from "node:crypto";
-
 import { afterEach, describe, expect, it } from "vitest";
 
 import { buildApp } from "../src/app.js";
-import type { CreateUserInput, UserRecord, UserRepository } from "../src/modules/users/user-repository.js";
-
-class InMemoryUserRepository implements UserRepository {
-  private users: UserRecord[] = [];
-
-  async findByEmail(email: string): Promise<UserRecord | null> {
-    return this.users.find((user) => user.email === email) ?? null;
-  }
-
-  async create(data: CreateUserInput): Promise<UserRecord> {
-    const user: UserRecord = {
-      id: randomUUID(),
-      createdAt: new Date(),
-      updatedAt: new Date(),
-      ...data,
-    };
-
-    this.users.push(user);
-
-    return user;
-  }
-}
+import { InMemoryAuthUserRepository } from "./modules/auth/support/auth-test-doubles.js";
 
 const appsToClose: Array<Awaited<ReturnType<typeof buildApp>>> = [];
 
@@ -34,8 +11,10 @@ afterEach(async () => {
 
 async function makeApp() {
   const app = await buildApp({
-    userRepository: new InMemoryUserRepository(),
     logger: false,
+    auth: {
+      userRepository: new InMemoryAuthUserRepository(),
+    },
   });
 
   appsToClose.push(app);
