@@ -15,3 +15,17 @@ model User {
 
   @@map("users")
 }
+
+model Species {
+  id             String   @id
+  commonName     String   @map("common_name")
+  scientificName String   @map("scientific_name")
+  category       String
+  latitude       Float
+  longitude      Float
+  registeredAt   DateTime @map("registered_at")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@map("species")
+}

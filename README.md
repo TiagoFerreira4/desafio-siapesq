@@ -22,6 +22,11 @@ src/
       application/
       infra/
       http/
+    species/
+      domain/
+      application/
+      infra/
+      http/
     external-data/
       application/
       infra/
