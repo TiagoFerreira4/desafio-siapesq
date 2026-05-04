@@ -1,7 +1,6 @@
 import { Species } from "../../../../src/modules/species/domain/species.js";
 import type {
   SpeciesCategoryCount,
-  SpeciesFilters,
   SpeciesRepository,
 } from "../../../../src/modules/species/domain/species-repository.js";
 import { SpeciesCategory } from "../../../../src/modules/species/domain/value-objects/species-category.js";
@@ -9,27 +8,34 @@ import { SpeciesCategory } from "../../../../src/modules/species/domain/value-ob
 export class InMemorySpeciesRepository implements SpeciesRepository {
   private items: Species[] = [];
 
+  private sortByRegisteredAtDesc(items: Species[]) {
+    return [...items].sort(
+      (left, right) => right.getRegisteredAt().getTime() - left.getRegisteredAt().getTime(),
+    );
+  }
+
   async create(species: Species): Promise<Species> {
     this.items.push(species);
     return species;
   }
 
-  async findMany(filters?: SpeciesFilters): Promise<Species[]> {
-    return this.items.filter((species) => {
-      const matchesCategory = filters?.category
-        ? species.belongsToCategory(
-            filters.category instanceof SpeciesCategory
-              ? filters.category.getValue()
-              : filters.category,
-          )
-        : true;
+  async findAll(): Promise<Species[]> {
+    return this.sortByRegisteredAtDesc(this.items);
+  }
 
-      const matchesSearchTerm = filters?.searchTerm
-        ? species.matchesSearchTerm(filters.searchTerm)
-        : true;
+  async findByCategory(category: SpeciesCategory | string): Promise<Species[]> {
+    const normalizedCategory =
+      category instanceof SpeciesCategory ? category.getValue() : SpeciesCategory.create(category).getValue();
 
-      return matchesCategory && matchesSearchTerm;
-    });
+    return this.sortByRegisteredAtDesc(
+      this.items.filter((species) => species.belongsToCategory(normalizedCategory)),
+    );
+  }
+
+  async searchByName(searchTerm: string): Promise<Species[]> {
+    return this.sortByRegisteredAtDesc(
+      this.items.filter((species) => species.matchesSearchTerm(searchTerm)),
+    );
   }
 
   async countByCategory(): Promise<SpeciesCategoryCount[]> {
@@ -42,6 +48,6 @@ export class InMemorySpeciesRepository implements SpeciesRepository {
     return Array.from(counts.entries()).map(([category, count]) => ({
       category: SpeciesCategory.create(category),
       count,
-    }));
+    })).sort((left, right) => left.category.getValue().localeCompare(right.category.getValue()));
   }
 }

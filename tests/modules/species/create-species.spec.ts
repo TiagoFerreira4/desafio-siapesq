@@ -23,9 +23,7 @@ describe("CreateSpeciesUseCase", () => {
     expect(species).toBeInstanceOf(Species);
     expect(species.getCategory()).toBe("ave");
 
-    const persistedSpecies = await speciesRepository.findMany({
-      searchTerm: "tucano",
-    });
+    const persistedSpecies = await speciesRepository.searchByName("tucano");
 
     expect(persistedSpecies).toHaveLength(1);
     expect(persistedSpecies[0]?.getScientificName()).toBe("Ramphastos toco");

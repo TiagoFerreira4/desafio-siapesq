@@ -1,11 +1,6 @@
 import { Species } from "./species.js";
 import { SpeciesCategory } from "./value-objects/species-category.js";
 
-export interface SpeciesFilters {
-  category?: SpeciesCategory | string;
-  searchTerm?: string;
-}
-
 export interface SpeciesCategoryCount {
   category: SpeciesCategory;
   count: number;
@@ -13,6 +8,8 @@ export interface SpeciesCategoryCount {
 
 export interface SpeciesRepository {
   create(species: Species): Promise<Species>;
-  findMany(filters?: SpeciesFilters): Promise<Species[]>;
+  findAll(): Promise<Species[]>;
+  findByCategory(category: SpeciesCategory | string): Promise<Species[]>;
+  searchByName(searchTerm: string): Promise<Species[]>;
   countByCategory(): Promise<SpeciesCategoryCount[]>;
 }
