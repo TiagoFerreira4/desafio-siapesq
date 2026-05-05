@@ -74,12 +74,6 @@ npm run prisma:migrate -- --name init
 npm run dev
 ```
 
-Ou use o script:
-
-```bash
-./scripts/run-api.sh
-```
-
 ## Testes
 
 Para rodar a suíte de testes:
@@ -88,11 +82,13 @@ Para rodar a suíte de testes:
 npm test
 ```
 
-Ou use o script:
+Para rodar a suíte de integração HTTP com Prisma/PostgreSQL real:
 
 ```bash
-./scripts/run-tests.sh
+npm run test:http:integration
 ```
+
+Esse comando usa um schema dedicado de teste no mesmo Postgres configurado em `DATABASE_URL`, aplica as migrations, executa apenas a suíte HTTP de integração e remove o schema de teste ao final. O schema principal da aplicação não é limpo nem resetado por esse fluxo.
 
 ## Rotas
 
