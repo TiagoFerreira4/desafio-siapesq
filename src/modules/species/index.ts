@@ -1,5 +1,10 @@
 import type { FastifyInstance } from "fastify";
 
+import {
+  OpenMeteoCurrentWeatherSnapshotProvider,
+  type CurrentWeatherSnapshotProvider,
+} from "../external-data/index.js";
+import { env } from "../../config/env.js";
 import { CreateSpeciesUseCase } from "./application/use-cases/create-species.js";
 import { FilterSpeciesByCategoryUseCase } from "./application/use-cases/filter-species-by-category.js";
 import {
@@ -16,6 +21,7 @@ import { registerSpeciesRoutes } from "./http/species-routes.js";
 
 export interface SpeciesModuleOptions {
   speciesRepository?: SpeciesRepository;
+  weatherSnapshotProvider?: CurrentWeatherSnapshotProvider;
 }
 
 export async function registerSpeciesModule(
@@ -23,9 +29,15 @@ export async function registerSpeciesModule(
   options: SpeciesModuleOptions = {},
 ) {
   const speciesRepository = options.speciesRepository ?? new PrismaSpeciesRepository();
+  const weatherSnapshotProvider =
+    options.weatherSnapshotProvider ??
+    new OpenMeteoCurrentWeatherSnapshotProvider({
+      baseUrl: env.OPEN_METEO_BASE_URL,
+    });
 
   const createSpeciesUseCase = new CreateSpeciesUseCase({
     speciesRepository,
+    weatherSnapshotProvider,
   });
 
   const listSpeciesUseCase = new ListSpeciesUseCase({
@@ -46,6 +58,7 @@ export async function registerSpeciesModule(
 
   const updateSpeciesUseCase = new UpdateSpeciesUseCase({
     speciesRepository,
+    weatherSnapshotProvider,
   });
 
   await registerSpeciesRoutes(app, {

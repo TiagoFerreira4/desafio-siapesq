@@ -15,19 +15,20 @@ config({
 const baseDatabaseUrl =
   process.env.DATABASE_URL ??
   "postgresql://postgres:postgres@localhost:5432/desafio_siapesq?schema=public";
-const testSchema = "species_http_integration";
 const testDatabaseUrl = new URL(baseDatabaseUrl);
-const applicationSchema = testDatabaseUrl.searchParams.get("schema") ?? "public";
+const applicationDatabaseName = testDatabaseUrl.pathname.replace(/^\//, "");
+const testDatabaseName = `${applicationDatabaseName}_http_integration`;
 
-testDatabaseUrl.searchParams.set("schema", testSchema);
+testDatabaseUrl.pathname = `/${testDatabaseName}`;
+testDatabaseUrl.searchParams.set("schema", "public");
 
-if (!/^[a-zA-Z0-9_]+$/.test(testSchema)) {
-  throw new Error(`Nome de schema de teste invalido: "${testSchema}".`);
+if (!/^[a-zA-Z0-9_]+$/.test(testDatabaseName)) {
+  throw new Error(`Nome de banco de teste invalido: "${testDatabaseName}".`);
 }
 
-if (applicationSchema === testSchema) {
+if (applicationDatabaseName === testDatabaseName) {
   throw new Error(
-    `DATABASE_URL principal ja aponta para o schema de teste "${testSchema}". Abortado para evitar reset no banco errado.`,
+    `DATABASE_URL principal ja aponta para o banco de teste "${testDatabaseName}". Abortado para evitar reset no banco errado.`,
   );
 }
 
@@ -35,12 +36,12 @@ const sharedEnv = {
   ...process.env,
   DATABASE_URL: testDatabaseUrl.toString(),
   NODE_ENV: "test",
-  TEST_DATABASE_SCHEMA: testSchema,
+  TEST_DATABASE_NAME: testDatabaseName,
 };
 
-await withDatabaseClient(async (databaseClient) => {
-  await resetTestSchema(databaseClient, testSchema);
-  await databaseClient.query(`CREATE SCHEMA "${testSchema}"`);
+await withAdminDatabaseClient(async (databaseClient) => {
+  await resetTestDatabase(databaseClient, testDatabaseName);
+  await databaseClient.query(`CREATE DATABASE "${testDatabaseName}"`);
 });
 
 try {
@@ -51,8 +52,8 @@ try {
     sharedEnv,
   );
 } finally {
-  await withDatabaseClient(async (databaseClient) => {
-    await resetTestSchema(databaseClient, testSchema);
+  await withAdminDatabaseClient(async (databaseClient) => {
+    await resetTestDatabase(databaseClient, testDatabaseName);
   });
 }
 
@@ -68,9 +69,14 @@ function runCommand(command, args, env) {
   }
 }
 
-async function withDatabaseClient(run) {
+async function withAdminDatabaseClient(run) {
+  const adminDatabaseUrl = new URL(baseDatabaseUrl);
+
+  adminDatabaseUrl.pathname = "/postgres";
+  adminDatabaseUrl.searchParams.set("schema", "public");
+
   const databaseClient = new Client({
-    connectionString: baseDatabaseUrl,
+    connectionString: adminDatabaseUrl.toString(),
   });
 
   await databaseClient.connect();
@@ -82,6 +88,6 @@ async function withDatabaseClient(run) {
   }
 }
 
-async function resetTestSchema(databaseClient, schema) {
-  await databaseClient.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
+async function resetTestDatabase(databaseClient, databaseName) {
+  await databaseClient.query(`DROP DATABASE IF EXISTS "${databaseName}" WITH (FORCE)`);
 }

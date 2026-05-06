@@ -11,8 +11,8 @@ const envSchema = z.object({
     .min(1)
     .default("postgresql://postgres:postgres@localhost:5432/desafio_siapesq?schema=public"),
   JWT_SECRET: z.string().min(8).default("super-secret-jwt-key"),
+  OPEN_METEO_BASE_URL: z.string().url().default("https://api.open-meteo.com"),
   SALT_ROUNDS: z.coerce.number().int().min(4).max(15).default(10),
 });
 
 export const env = envSchema.parse(process.env);
-

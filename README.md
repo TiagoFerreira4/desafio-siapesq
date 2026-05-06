@@ -7,6 +7,7 @@ API base em Fastify com:
 - Prisma
 - Zod
 - JWT + bcryptjs
+- Open-Meteo
 
 ## Arquitetura
 
@@ -88,7 +89,11 @@ Para rodar a suíte de integração HTTP com Prisma/PostgreSQL real:
 npm run test:http:integration
 ```
 
-Esse comando usa um schema dedicado de teste no mesmo Postgres configurado em `DATABASE_URL`, aplica as migrations, executa apenas a suíte HTTP de integração e remove o schema de teste ao final. O schema principal da aplicação não é limpo nem resetado por esse fluxo.
+Esse comando usa um banco dedicado de teste derivado de `DATABASE_URL`, aplica as migrations, executa apenas a suíte HTTP de integração e remove esse banco ao final. O banco principal da aplicação não é limpo nem resetado por esse fluxo.
+
+## Dados Externos
+
+O módulo `species` enriquece o cadastro com um snapshot meteorológico da Open-Meteo usando latitude e longitude. Quando a integração externa falha, a espécie ainda é persistida e o campo `weather` retorna `null`.
 
 ## Rotas
 

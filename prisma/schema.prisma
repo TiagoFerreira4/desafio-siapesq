@@ -24,6 +24,13 @@ model Species {
   latitude       Float
   longitude      Float
   registeredAt   DateTime @map("registered_at")
+  weatherCapturedAt DateTime? @map("weather_captured_at")
+  weatherPrecipitation Float? @map("weather_precipitation")
+  weatherRelativeHumidity2m Float? @map("weather_relative_humidity_2m")
+  weatherTemperature2m Float? @map("weather_temperature_2m")
+  weatherWeatherCode Int? @map("weather_weather_code")
+  weatherWindDirection10m Float? @map("weather_wind_direction_10m")
+  weatherWindSpeed10m Float? @map("weather_wind_speed_10m")
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 

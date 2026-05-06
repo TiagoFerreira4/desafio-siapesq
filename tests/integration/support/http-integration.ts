@@ -2,9 +2,10 @@ import { afterAll, afterEach, beforeEach } from "vitest";
 
 import { buildApp } from "../../../src/app.js";
 import { prisma } from "../../../src/lib/prisma.js";
+import type { CurrentWeatherSnapshotProvider } from "../../../src/modules/external-data/index.js";
 
 const appsToClose: Array<Awaited<ReturnType<typeof buildApp>>> = [];
-const expectedTestSchema = process.env.TEST_DATABASE_SCHEMA;
+const expectedTestDatabaseName = process.env.TEST_DATABASE_NAME;
 
 export function registerHttpIntegrationHooks() {
   beforeEach(async () => {
@@ -21,9 +22,14 @@ export function registerHttpIntegrationHooks() {
   });
 }
 
-export async function makeHttpIntegrationApp() {
+export async function makeHttpIntegrationApp(options: {
+  weatherSnapshotProvider?: CurrentWeatherSnapshotProvider;
+} = {}) {
   const app = await buildApp({
     logger: false,
+    species: {
+      weatherSnapshotProvider: options.weatherSnapshotProvider,
+    },
   });
 
   appsToClose.push(app);
@@ -59,8 +65,8 @@ async function assertSafeTestDatabase() {
     throw new Error("Os testes de integracao HTTP so podem resetar banco com NODE_ENV=test.");
   }
 
-  if (!expectedTestSchema) {
-    throw new Error("TEST_DATABASE_SCHEMA nao foi definido para a suite de integracao HTTP.");
+  if (!expectedTestDatabaseName) {
+    throw new Error("TEST_DATABASE_NAME nao foi definido para a suite de integracao HTTP.");
   }
 
   const configuredDatabaseUrl = process.env.DATABASE_URL;
@@ -69,12 +75,11 @@ async function assertSafeTestDatabase() {
     throw new Error("DATABASE_URL nao foi definido para a suite de integracao HTTP.");
   }
 
-  const configuredSchema = new URL(configuredDatabaseUrl).searchParams.get("schema");
+  const configuredDatabaseName = new URL(configuredDatabaseUrl).pathname.replace(/^\//, "");
 
-  if (configuredSchema !== expectedTestSchema) {
+  if (configuredDatabaseName !== expectedTestDatabaseName) {
     throw new Error(
-      `Reset bloqueado: DATABASE_URL aponta para schema "${configuredSchema ?? "sem-schema"}", esperado "${expectedTestSchema}".`,
+      `Reset bloqueado: DATABASE_URL aponta para banco "${configuredDatabaseName || "sem-banco"}", esperado "${expectedTestDatabaseName}".`,
     );
   }
-
 }

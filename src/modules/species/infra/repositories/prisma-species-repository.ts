@@ -100,13 +100,7 @@ export class PrismaSpeciesRepository implements SpeciesRepository {
       where: {
         id: species.getId(),
       },
-      data: {
-        commonName: species.getCommonName(),
-        scientificName: species.getScientificName(),
-        category: species.getCategory(),
-        latitude: species.getLatitude(),
-        longitude: species.getLongitude(),
-      },
+      data: PrismaSpeciesMapper.toPersistence(species),
     });
 
     return PrismaSpeciesMapper.toDomain(updatedSpecies);

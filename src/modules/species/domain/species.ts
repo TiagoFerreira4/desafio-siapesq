@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { InvalidSpeciesLocationUpdateError } from "./errors/invalid-species-location-update-error.js";
+import type { SpeciesWeatherSnapshot } from "./species-weather-snapshot.js";
 import { CommonName } from "./value-objects/common-name.js";
 import { GeoLocation, type GeoLocationInput } from "./value-objects/geo-location.js";
 import { ScientificName } from "./value-objects/scientific-name.js";
@@ -15,6 +16,7 @@ export interface CreateSpeciesInput extends GeoLocationInput {
 export interface RestoreSpeciesInput extends CreateSpeciesInput {
   id: string;
   registeredAt: Date;
+  weatherSnapshot?: SpeciesWeatherSnapshot | null;
 }
 
 export interface UpdateSpeciesInput {
@@ -32,6 +34,7 @@ interface SpeciesState {
   category: SpeciesCategory;
   location: GeoLocation;
   registeredAt: Date;
+  weatherSnapshot: SpeciesWeatherSnapshot | null;
 }
 
 export class Species {
@@ -48,6 +51,7 @@ export class Species {
         longitude: input.longitude,
       }),
       registeredAt: new Date(),
+      weatherSnapshot: null,
     });
   }
 
@@ -62,6 +66,7 @@ export class Species {
         longitude: input.longitude,
       }),
       registeredAt: input.registeredAt,
+      weatherSnapshot: cloneWeatherSnapshot(input.weatherSnapshot ?? null),
     });
   }
 
@@ -93,6 +98,10 @@ export class Species {
     return this.state.registeredAt;
   }
 
+  getWeatherSnapshot() {
+    return cloneWeatherSnapshot(this.state.weatherSnapshot);
+  }
+
   renameCommonName(commonName: string) {
     this.state.commonName = CommonName.create(commonName);
   }
@@ -107,6 +116,10 @@ export class Species {
 
   relocate(input: GeoLocationInput) {
     this.state.location = GeoLocation.create(input);
+  }
+
+  applyWeatherSnapshot(snapshot: SpeciesWeatherSnapshot | null) {
+    this.state.weatherSnapshot = cloneWeatherSnapshot(snapshot);
   }
 
   belongsToCategory(category: string) {
@@ -147,4 +160,20 @@ export class Species {
       });
     }
   }
+}
+
+function cloneWeatherSnapshot(snapshot: SpeciesWeatherSnapshot | null) {
+  if (!snapshot) {
+    return null;
+  }
+
+  return {
+    capturedAt: new Date(snapshot.capturedAt),
+    precipitation: snapshot.precipitation,
+    relativeHumidity2m: snapshot.relativeHumidity2m,
+    temperature2m: snapshot.temperature2m,
+    weatherCode: snapshot.weatherCode,
+    windDirection10m: snapshot.windDirection10m,
+    windSpeed10m: snapshot.windSpeed10m,
+  };
 }

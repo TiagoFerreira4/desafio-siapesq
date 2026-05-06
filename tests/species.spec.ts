@@ -3,7 +3,14 @@ import { afterEach, describe, expect, it } from "vitest";
 import { buildApp } from "../src/app.js";
 import { InMemoryAuthUserRepository } from "./modules/auth/support/auth-test-doubles.js";
 import { InMemorySpeciesRepository } from "./modules/species/support/in-memory-species-repository.js";
-import { makeSpecies } from "./modules/species/support/species-fixtures.js";
+import {
+  makeSpecies,
+  makeSpeciesWeatherSnapshot,
+} from "./modules/species/support/species-fixtures.js";
+import {
+  makeCurrentWeatherSnapshot,
+  StubCurrentWeatherSnapshotProvider,
+} from "./modules/species/support/weather-snapshot-provider-stubs.js";
 
 const appsToClose: Array<Awaited<ReturnType<typeof buildApp>>> = [];
 
@@ -13,6 +20,12 @@ afterEach(async () => {
 
 async function makeApp() {
   const speciesRepository = new InMemorySpeciesRepository();
+  const weatherSnapshotProvider = new StubCurrentWeatherSnapshotProvider(async ({ latitude }) =>
+    makeCurrentWeatherSnapshot({
+      temperature2m: latitude === -20.1 ? 18.3 : 24.8,
+      weatherCode: latitude === -20.1 ? 61 : 3,
+    }),
+  );
 
   const app = await buildApp({
     logger: false,
@@ -21,6 +34,7 @@ async function makeApp() {
     },
     species: {
       speciesRepository,
+      weatherSnapshotProvider,
     },
   });
 
@@ -76,6 +90,15 @@ describe("species http", () => {
       longitude: -47.882778,
     });
     expect(body.species.registeredAt).toEqual(expect.any(String));
+    expect(body.species.weather).toEqual({
+      capturedAt: expect.any(String),
+      precipitation: 1.2,
+      relativeHumidity2m: 72,
+      temperature2m: 24.8,
+      weatherCode: 3,
+      windDirection10m: 135,
+      windSpeed10m: 14.5,
+    });
   });
 
   it("rejects species creation without authentication", async () => {
@@ -134,6 +157,7 @@ describe("species http", () => {
       makeSpecies({
         commonName: "Arara azul",
         scientificName: "Anodorhynchus hyacinthinus",
+        weatherSnapshot: makeSpeciesWeatherSnapshot(),
       }),
     );
 
@@ -158,6 +182,7 @@ describe("species http", () => {
 
     expect(body.species).toHaveLength(1);
     expect(body.species[0].commonName).toBe("Lobo-guara");
+    expect(body.species[0].weather).toBeNull();
   });
 
   it("filters species by category", async () => {
@@ -254,6 +279,8 @@ describe("species http", () => {
       payload: {
         commonName: "Arara-azul-grande",
         category: "AVE",
+        latitude: -20.1,
+        longitude: -48.3,
       },
     });
 
@@ -263,6 +290,15 @@ describe("species http", () => {
 
     expect(body.species.commonName).toBe("Arara-azul-grande");
     expect(body.species.category).toBe("ave");
+    expect(body.species.weather).toEqual({
+      capturedAt: expect.any(String),
+      precipitation: 1.2,
+      relativeHumidity2m: 72,
+      temperature2m: 18.3,
+      weatherCode: 61,
+      windDirection10m: 135,
+      windSpeed10m: 14.5,
+    });
   });
 
   it("rejects species update without authentication", async () => {
