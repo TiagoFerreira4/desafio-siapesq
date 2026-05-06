@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { buildApp } from "../src/app.js";
-import { InMemoryAuthUserRepository } from "./modules/auth/support/auth-test-doubles.js";
+import {
+  FakeRefreshTokenGenerator,
+  FakeRefreshTokenHasher,
+  InMemoryAuthUserRepository,
+  InMemoryRefreshTokenRepository,
+} from "./modules/auth/support/auth-test-doubles.js";
 import { InMemorySpeciesRepository } from "./modules/species/support/in-memory-species-repository.js";
 import {
   makeSpecies,
@@ -30,6 +35,9 @@ async function makeApp() {
   const app = await buildApp({
     logger: false,
     auth: {
+      refreshTokenGenerator: new FakeRefreshTokenGenerator(),
+      refreshTokenHasher: new FakeRefreshTokenHasher(),
+      refreshTokenRepository: new InMemoryRefreshTokenRepository(),
       userRepository: new InMemoryAuthUserRepository(),
     },
     species: {

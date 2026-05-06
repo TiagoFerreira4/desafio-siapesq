@@ -12,6 +12,7 @@ function toUserResponse(user: AuthUser) {
 
 export function toAuthResponse(result: AuthResult) {
   return {
+    refreshToken: result.refreshToken,
     user: toUserResponse(result.user),
     token: result.token,
   };

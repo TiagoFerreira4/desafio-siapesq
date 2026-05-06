@@ -10,6 +10,7 @@ export interface AuthUser extends CreateAuthUserInput {
 }
 
 export interface AuthUserRepository {
+  findById(id: string): Promise<AuthUser | null>;
   findByEmail(email: string): Promise<AuthUser | null>;
   create(data: CreateAuthUserInput): Promise<AuthUser>;
 }

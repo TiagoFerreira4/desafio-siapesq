@@ -1,8 +1,12 @@
 import type { AuthResult } from "../auth-result.js";
 import type { AuthUserRepository } from "../auth-user-repository.js";
 import type { PasswordHasher } from "../password-hasher.js";
+import type { RefreshTokenGenerator } from "../refresh-token-generator.js";
+import type { RefreshTokenHasher } from "../refresh-token-hasher.js";
+import type { RefreshTokenRepository } from "../refresh-token-repository.js";
 import type { TokenService } from "../token-service.js";
 import { EmailAlreadyInUseError } from "../errors/email-already-in-use-error.js";
+import { issueAuthSession } from "../support/issue-auth-session.js";
 
 export interface RegisterUserInput {
   email: string;
@@ -12,6 +16,10 @@ export interface RegisterUserInput {
 interface RegisterUserUseCaseDependencies {
   userRepository: AuthUserRepository;
   passwordHasher: PasswordHasher;
+  refreshTokenGenerator: RefreshTokenGenerator;
+  refreshTokenHasher: RefreshTokenHasher;
+  refreshTokenRepository: RefreshTokenRepository;
+  refreshTokenTtlInMs: number;
   tokenService: TokenService;
 }
 
@@ -31,14 +39,13 @@ export class RegisterUserUseCase {
       passwordHash,
     });
 
-    const token = await this.dependencies.tokenService.sign({
-      sub: user.id,
-      email: user.email,
-    });
-
-    return {
+    return issueAuthSession({
       user,
-      token,
-    };
+      tokenService: this.dependencies.tokenService,
+      refreshTokenGenerator: this.dependencies.refreshTokenGenerator,
+      refreshTokenHasher: this.dependencies.refreshTokenHasher,
+      refreshTokenRepository: this.dependencies.refreshTokenRepository,
+      refreshTokenTtlInMs: this.dependencies.refreshTokenTtlInMs,
+    });
   }
 }

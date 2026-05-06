@@ -6,6 +6,14 @@ import type {
 } from "../application/auth-user-repository.js";
 
 export class PrismaAuthUserRepository implements AuthUserRepository {
+  async findById(id: string): Promise<AuthUser | null> {
+    return prisma.user.findUnique({
+      where: {
+        id,
+      },
+    });
+  }
+
   async findByEmail(email: string): Promise<AuthUser | null> {
     return prisma.user.findUnique({
       where: {

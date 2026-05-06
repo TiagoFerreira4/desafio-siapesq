@@ -118,6 +118,7 @@ O módulo `species` enriquece o cadastro com um snapshot meteorológico da Open-
 - `GET /health`
 - `POST /auth/register`
 - `POST /auth/login`
+- `POST /auth/refresh`
 - `GET /me`
 - `POST /species`
 - `GET /species`

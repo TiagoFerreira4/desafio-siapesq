@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { buildApp } from "../src/app.js";
-import { InMemoryAuthUserRepository } from "./modules/auth/support/auth-test-doubles.js";
+import {
+  FakeRefreshTokenGenerator,
+  FakeRefreshTokenHasher,
+  InMemoryAuthUserRepository,
+  InMemoryRefreshTokenRepository,
+} from "./modules/auth/support/auth-test-doubles.js";
 import { InMemorySpeciesRepository } from "./modules/species/support/in-memory-species-repository.js";
 import { StubCurrentWeatherSnapshotProvider } from "./modules/species/support/weather-snapshot-provider-stubs.js";
 
@@ -18,6 +23,9 @@ async function makeApp(docsEnabled: boolean) {
       enabled: docsEnabled,
     },
     auth: {
+      refreshTokenGenerator: new FakeRefreshTokenGenerator(),
+      refreshTokenHasher: new FakeRefreshTokenHasher(),
+      refreshTokenRepository: new InMemoryRefreshTokenRepository(),
       userRepository: new InMemoryAuthUserRepository(),
     },
     species: {
@@ -52,6 +60,7 @@ describe("swagger docs", () => {
     const document = documentResponse.json();
 
     expect(document.paths["/auth/login"]).toBeDefined();
+    expect(document.paths["/auth/refresh"]).toBeDefined();
     expect(document.paths["/species"]).toBeDefined();
     expect(document.paths["/species/{id}"]).toBeDefined();
     expect(document.paths["/species"].post.security).toEqual([{ bearerAuth: [] }]);
@@ -62,8 +71,12 @@ describe("swagger docs", () => {
       bearerFormat: "JWT",
     });
     expect(
-      document.paths["/species"].post.responses["201"].content["application/json"].schema
-        .properties.species.properties.weather,
+      document.paths["/auth/login"].post.responses["200"].content["application/json"].schema
+        .properties.refreshToken,
+    ).toBeDefined();
+    expect(
+      document.paths["/species"].post.responses["201"].content["application/json"].schema.properties
+        .species.properties.weather,
     ).toBeDefined();
   });
 

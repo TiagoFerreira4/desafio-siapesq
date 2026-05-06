@@ -56,6 +56,7 @@ export async function authenticateHttpRequest(
 async function clearDatabase() {
   await assertSafeTestDatabase();
 
+  await prisma.authRefreshToken.deleteMany();
   await prisma.species.deleteMany();
   await prisma.user.deleteMany();
 }
