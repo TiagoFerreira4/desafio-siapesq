@@ -4,7 +4,13 @@ import type { AuthenticatedUserPayload } from "../../../shared/auth/authenticate
 import type { AuthenticateUserUseCase } from "../application/use-cases/authenticate-user.js";
 import type { RegisterUserUseCase } from "../application/use-cases/register-user.js";
 import { toAuthResponse } from "./auth-presenter.js";
-import { loginSchema, registerSchema } from "./auth-schemas.js";
+import {
+  loginRouteSchema,
+  loginSchema,
+  meRouteSchema,
+  registerRouteSchema,
+  registerSchema,
+} from "./auth-schemas.js";
 
 interface RegisterAuthRoutesOptions {
   authenticateUserUseCase: AuthenticateUserUseCase;
@@ -15,7 +21,7 @@ export async function registerAuthRoutes(
   app: FastifyInstance,
   options: RegisterAuthRoutesOptions,
 ) {
-  app.post("/auth/register", async (request, reply) => {
+  app.post("/auth/register", { schema: registerRouteSchema }, async (request, reply) => {
     const parsedBody = registerSchema.safeParse(request.body);
 
     if (!parsedBody.success) {
@@ -30,7 +36,7 @@ export async function registerAuthRoutes(
     return reply.status(201).send(toAuthResponse(result));
   });
 
-  app.post("/auth/login", async (request, reply) => {
+  app.post("/auth/login", { schema: loginRouteSchema }, async (request, reply) => {
     const parsedBody = loginSchema.safeParse(request.body);
 
     if (!parsedBody.success) {
@@ -48,6 +54,7 @@ export async function registerAuthRoutes(
   app.get(
     "/me",
     {
+      schema: meRouteSchema,
       preHandler: [
         async (request) => {
           await request.jwtVerify();

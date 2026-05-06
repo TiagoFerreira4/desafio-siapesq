@@ -8,9 +8,15 @@ import type { ListSpeciesUseCase } from "../application/use-cases/list-species.j
 import type { SearchSpeciesByNameUseCase } from "../application/use-cases/search-species-by-name.js";
 import type { UpdateSpeciesUseCase } from "../application/use-cases/update-species.js";
 import {
+  createSpeciesRouteSchema,
   createSpeciesSchema,
+  filterSpeciesByCategoryRouteSchema,
   filterSpeciesByCategoryQuerySchema,
+  getSpeciesStatisticsRouteSchema,
+  listSpeciesRouteSchema,
+  searchSpeciesRouteSchema,
   searchSpeciesQuerySchema,
+  updateSpeciesRouteSchema,
   updateSpeciesBodySchema,
   updateSpeciesParamsSchema,
 } from "./species-schemas.js";
@@ -48,6 +54,7 @@ export async function registerSpeciesRoutes(
     "/species",
     {
       preHandler: [authenticateRequest],
+      schema: createSpeciesRouteSchema,
     },
     async (request, reply) => {
       const parsedBody = createSpeciesSchema.safeParse(request.body);
@@ -64,13 +71,13 @@ export async function registerSpeciesRoutes(
     },
   );
 
-  app.get("/species", async () => {
+  app.get("/species", { schema: listSpeciesRouteSchema }, async () => {
     const species = await options.listSpeciesUseCase.execute();
 
     return toSpeciesListResponse(species);
   });
 
-  app.get("/species/search", async (request, reply) => {
+  app.get("/species/search", { schema: searchSpeciesRouteSchema }, async (request, reply) => {
     const parsedQuery = searchSpeciesQuerySchema.safeParse(request.query);
 
     if (!parsedQuery.success) {
@@ -82,19 +89,23 @@ export async function registerSpeciesRoutes(
     return toSpeciesListResponse(species);
   });
 
-  app.get("/species/by-category", async (request, reply) => {
-    const parsedQuery = filterSpeciesByCategoryQuerySchema.safeParse(request.query);
+  app.get(
+    "/species/by-category",
+    { schema: filterSpeciesByCategoryRouteSchema },
+    async (request, reply) => {
+      const parsedQuery = filterSpeciesByCategoryQuerySchema.safeParse(request.query);
 
-    if (!parsedQuery.success) {
-      return sendValidationError(reply, parsedQuery.error);
-    }
+      if (!parsedQuery.success) {
+        return sendValidationError(reply, parsedQuery.error);
+      }
 
-    const species = await options.filterSpeciesByCategoryUseCase.execute(parsedQuery.data);
+      const species = await options.filterSpeciesByCategoryUseCase.execute(parsedQuery.data);
 
-    return toSpeciesListResponse(species);
-  });
+      return toSpeciesListResponse(species);
+    },
+  );
 
-  app.get("/species/statistics", async () => {
+  app.get("/species/statistics", { schema: getSpeciesStatisticsRouteSchema }, async () => {
     const statistics = await options.getSpeciesStatisticsUseCase.execute();
 
     return toSpeciesStatisticsResponse(statistics);
@@ -104,6 +115,7 @@ export async function registerSpeciesRoutes(
     "/species/:id",
     {
       preHandler: [authenticateRequest],
+      schema: updateSpeciesRouteSchema,
     },
     async (request, reply) => {
       const parsedParams = updateSpeciesParamsSchema.safeParse(request.params);
