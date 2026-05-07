@@ -11,7 +11,7 @@ API base em Fastify com:
 
 ## Resumo
 
-API REST para cadastro, consulta e analise de especies, com autenticacao JWT e enriquecimento de dados climaticos via Open-Meteo.
+API REST para cadastro, consulta e analise de especies, com autenticacao JWT e enriquecimento de dados climaticos via Open-Meteo. Com Swagger UI para testar rotas.
 
 ## Arquitetura
 
